@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kinetic Orbit | Predictable Chaos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --lime: #7CFF00;
+      --cyan: #00f5ff;
+      --pink: #ff00cc;
+      --bg: #060608;
+      --surface: #0f0f12;
+      --card: #131318;
+      --border: #242430;
+      --text: #e8e8f0;
+      --muted: #888899;
+    }
+
+    *, *::before, *::after {
+      margin: 0; padding: 0;
+      box-sizing: border-box;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ─── NAV ─────────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.2rem 5%;
+      backdrop-filter: blur(18px);
+      background: rgba(6,6,8,0.7);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, var(--lime), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-family: 'DM Mono', monospace;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--lime); }
+
+    /* ─── HERO ─────────────────────────────────────────────── */
+    header {
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      padding: 2rem;
+    }
+
+    canvas#physicsCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .hero-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(ellipse 60% 50% at 50% 60%, rgba(0,245,255,0.06) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 40% at 30% 20%, rgba(124,255,0,0.05) 0%, transparent 60%);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 1000px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      color: var(--lime);
+      letter-spacing: 4px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      padding: 0.4rem 1.2rem;
+      border: 1px solid rgba(124,255,0,0.3);
+      border-radius: 999px;
+      background: rgba(124,255,0,0.05);
+      animation: fadeUp 0.8s ease both;
+    }
+
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(5rem, 14vw, 13rem);
+      line-height: 0.85;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      animation: fadeUp 0.8s 0.15s ease both;
+    }
+
+    h1 span.glow-text {
+      display: block;
+      background: linear-gradient(135deg, #fff 20%, var(--cyan) 60%, var(--lime));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 30px rgba(0,245,255,0.4));
+    }
+
+    .hero-sub {
+      margin: 2rem auto 2.5rem;
+      max-width: 580px;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1.7;
+      font-weight: 400;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 0.9rem 2.5rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--lime), var(--cyan));
+      color: #000;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: fadeUp 0.8s 0.45s ease both;
+    }
+
+    .btn:hover {
+      transform: scale(1.07) translateY(-2px);
+      box-shadow: 0 0 40px rgba(0,245,255,0.5);
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 3px;
+      animation: fadeUp 1s 1s ease both;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(to bottom, var(--cyan), transparent);
+      animation: scrollPulse 2s infinite;
+    }
+
+    /* ─── SECTIONS ─────────────────────────────────────────── */
+    section {
+      padding: 7rem 6%;
+      position: relative;
+    }
+
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 4px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      line-height: 0.9;
+      letter-spacing: 1px;
+      margin-bottom: 1.2rem;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      max-width: 600px;
+      line-height: 1.7;
+      font-size: 1rem;
+      margin-bottom: 4rem;
+    }
+
+    /* ─── PRODUCTS ─────────────────────────────────────────── */
+    #products { background: var(--surface); }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 2.5rem;
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), border-color 0.3s, box-shadow 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.04;
+      filter: blur(40px);
+      transition: opacity 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-12px);
+      border-color: var(--accent);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 30px rgba(var(--accent-rgb), 0.1);
+    }
+
+    .card:hover::before { opacity: 0.12; }
+
+    .card-zen  { --accent: #aaa; --accent-rgb: 170,170,170; }
+    .card-comet { --accent: #ff00cc; --accent-rgb: 255,0,204; }
+    .card-apex  { --accent: #7CFF00; --accent-rgb: 124,255,0; }
+
+    .ball {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      margin-bottom: 2rem;
+      position: relative;
+    }
+
+    .ball-zen {
+      background: radial-gradient(circle at 35% 30%, #ddd, #555, #222);
+      box-shadow: 0 0 30px rgba(170,170,170,0.3);
+    }
+
+    .ball-comet {
+      background: radial-gradient(circle at 35% 30%, #fff, #ff00cc, #5b00ff);
+      box-shadow: 0 0 40px rgba(255,0,204,0.5);
+    }
+
+    .ball-apex {
+      background: radial-gradient(circle at 35% 30%, #fff, #7CFF00, #00f5ff);
+      box-shadow: 0 0 40px rgba(124,255,0,0.5);
+    }
+
+    .card-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.5rem;
+      letter-spacing: 1px;
+      margin-bottom: 0.8rem;
+      color: var(--accent);
+    }
+
+    .card p {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .card-badge {
+      display: inline-block;
+      margin-top: 1.5rem;
+      padding: 0.3rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+    }
+
+    /* ─── BOUNCE METER ──────────────────────────────────────── */
+    #meter { background: var(--bg); }
+
+    .meter-box {
+      max-width: 800px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 3rem;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0.5rem 0 2rem;
+      -webkit-appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--lime) 0%, var(--cyan) 50%, var(--pink) 100%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 20px var(--cyan);
+      border: 3px solid var(--cyan);
+      cursor: pointer;
+    }
+
+    .bounce-display {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3.5rem;
+      letter-spacing: 2px;
+      transition: color 0.3s;
+    }
+
+    .bounce-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-top: 0.5rem;
+    }
+
+    /* ─── CUSTOMIZER ────────────────────────────────────────── */
+    #lab { background: var(--surface); }
+
+    .customizer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+    }
+
+    .preview-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-ball {
+      width: 240px; height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #fff, var(--cyan), #111);
+      box-shadow: 0 0 80px var(--cyan);
+      transition: all 0.4s ease;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+
+    select, input[type="color"] {
+      width: 100%;
+      padding: 0.9rem 1.2rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+      cursor: pointer;
+    }
+
+    select:focus, input[type="color"]:focus {
+      border-color: var(--cyan);
+    }
+
+    input[type="color"] {
+      height: 52px;
+      padding: 0.4rem;
+    }
+
+    /* ─── SCIENCE ───────────────────────────────────────────── */
+    #science {
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+    }
+
+    .science-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+    }
+
+    .formula-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 3rem;
+      text-align: center;
+    }
+
+    .formula {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 4rem;
+      color: var(--cyan);
+      text-shadow: 0 0 30px rgba(0,245,255,0.5);
+      letter-spacing: 4px;
+      margin: 1rem 0;
+    }
+
+    .formula-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 3px;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: border-color 0.2s;
+    }
+
+    .stat:hover { border-color: var(--lime); }
+
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2rem;
+      letter-spacing: 1px;
+    }
+
+    .stat-value.good { color: var(--lime); }
+    .stat-value.meh  { color: var(--muted); }
+
+    /* ─── FOOTER ────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 3rem 2rem;
+      border-top: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      color: var(--muted);
+    }
+
+    footer span {
+      color: var(--lime);
+    }
+
+    /* ─── ANIMATIONS ────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-16px); }
+    }
+
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.3; transform: scaleY(1); }
+      50%       { opacity: 1; transform: scaleY(1.2); }
+    }
+
+    /* ─── RESPONSIVE ────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .customizer, .science-grid { grid-template-columns: 1fr; gap: 2rem; }
+      .preview-ball { width: 180px; height: 180px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav>
+    <div class="nav-logo">Kinetic Orbit</div>
+    <ul class="nav-links">
+      <li><a href="#products">Products</a></li>
+      <li><a href="#meter">Meter</a></li>
+      <li><a href="#lab">The Lab</a></li>
+      <li><a href="#science">Science</a></li>
+    </ul>
+    <a href="#products" class="btn" style="padding:0.6rem 1.5rem;font-size:0.75rem;">Shop Now</a>
+  </nav>
+
+  <!-- HERO -->
+  <header>
+    <canvas id="physicsCanvas"></canvas>
+    <div class="hero-glow"></div>
+
+    <div class="hero-content">
+      <div class="hero-tag">☄ Aerospace-grade bounce tech</div>
+      <h1>
+        <span class="glow-text">Kinetic</span>
+        <span class="glow-text">Orbit</span>
+      </h1>
+      <p class="hero-sub">
+        Gravity is just a suggestion. Kinetic Orbit turns the nostalgic bouncy ball
+        into a high-performance toy engineered for predictable chaos.
+      </p>
+      <a href="#products" class="btn">Explore the Orbit</a>
+    </div>
+
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </header>
+
+  <!-- PRODUCTS -->
+  <section id="products">
+    <div class="section-label">// Product Line</div>
+    <h2 class="section-title">Choose Your Chaos</h2>
+    <p class="section-sub">
+      Each ball is designed for a different level of intensity, from calm desk focus
+      to full kinetic destruction.
+    </p>
+
+    <div class="products-grid">
+      <div class="card card-zen">
+        <div class="ball ball-zen"></div>
+        <div class="card-name">The Zen</div>
+        <p>A silent matte bouncy ball designed for sensory focus, desk fidgeting, and office-safe energy release.</p>
+        <div class="card-badge">e ≈ 0.70 — MELLOW</div>
+      </div>
+
+      <div class="card card-comet">
+        <div class="ball ball-comet"></div>
+        <div class="card-name">The Comet</div>
+        <p>A motion-activated glow core lights up brighter the harder it hits. Built for night tricks and dark-room chaos.</p>
+        <div class="card-badge">e ≈ 0.85 — INTENSE</div>
+      </div>
+
+      <div class="card card-apex">
+        <div class="ball ball-apex"></div>
+        <div class="card-name">The Apex</div>
+        <p>The warning-label model. Engineered to return up to 98% of its kinetic energy. Not for indoors.</p>
+        <div class="card-badge">e ≈ 0.95 — UNHINGED</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOUNCE METER -->
+  <section id="meter">
+    <div class="section-label">// Intensity Control</div>
+    <h2 class="section-title">Bounce Meter</h2>
+    <p class="section-sub">
+      Slide from "Office Friendly" to "Roof Clearer" and preview the potential bounce intensity.
+    </p>
+
+    <div class="meter-box">
+      <div class="meter-labels">
+        <span>Office Friendly</span>
+        <span>Backyard Chaos</span>
+        <span>Roof Clearer</span>
+      </div>
+      <input type="range" min="1" max="100" value="50" id="bounceSlider">
+      <div class="bounce-display" id="bounceText" style="color: var(--cyan)">BACKYARD CHAOS</div>
+      <div class="bounce-sub" id="bouncePercent">50% intensity</div>
+    </div>
+  </section>
+
+  <!-- LAB / CUSTOMIZER -->
+  <section id="lab">
+    <div class="section-label">// Customization</div>
+    <h2 class="section-title">The Lab</h2>
+    <p class="section-sub">
+      Customize your orbit. Mix color, texture, and LED spark style to build your own kinetic signature.
+    </p>
+
+    <div class="customizer">
+      <div class="preview-wrap">
+        <div class="preview-ball" id="previewBall"></div>
+      </div>
+
+      <div>
+        <div class="form-group">
+          <label>Core Color</label>
+          <input type="color" id="colorPicker" value="#00f5ff">
+        </div>
+        <div class="form-group">
+          <label>Texture</label>
+          <select id="textureSelect">
+            <option value="gloss">Gloss</option>
+            <option value="matte">Matte</option>
+            <option value="moon">Moon-Crater</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>LED Spark</label>
+          <select id="ledSelect">
+            <option value="#7CFF00">Electric Lime</option>
+            <option value="#ff00cc">Hot Pink</option>
+            <option value="#00f5ff">Cyber Cyan</option>
+            <option value="#ff6600">Solar Orange</option>
+          </select>
+        </div>
+        <button class="btn" onclick="randomize()" style="margin-top:0.5rem; border:none; cursor:pointer;">
+          Randomize ↻
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCIENCE -->
+  <section id="science">
+    <div class="section-label">// Physics</div>
+    <h2 class="section-title">The Science of Bounce</h2>
+    <p class="section-sub">
+      A normal toy ball loses energy fast. Kinetic Orbit is built around high rebound efficiency,
+      measured using the coefficient of restitution.
+    </p>
+
+    <div class="science-grid">
+      <div class="formula-box">
+        <div class="formula-label">Coefficient of Restitution</div>
+        <div class="formula">e = √(h/H)</div>
+        <div class="formula-label">Where h = rebound height, H = drop height</div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <div class="stat-label">Standard toy ball</div>
+          <div class="stat-value meh">e ≈ 0.70</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Kinetic Orbit Zen</div>
+          <div class="stat-value good">e ≈ 0.80</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Kinetic Orbit Comet</div>
+          <div class="stat-value good">e ≈ 0.88</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Kinetic Orbit Apex</div>
+          <div class="stat-value good">e ≈ 0.95</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Kinetic Orbit</span> © 2026 — Predictable Chaos Engineered.
+  </footer>
+
+  <script>
+    /* ── CANVAS PHYSICS ─────────────────────────────────── */
+    const canvas = document.getElementById("physicsCanvas");
+    const ctx = canvas.getContext("2d");
+    let W, H, balls = [];
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const COLORS = ["#7CFF00","#00f5ff","#ff00cc"];
+
+    class Ball {
+      constructor(x, y) {
+        this.x  = x ?? Math.random() * W;
+        this.y  = y ?? Math.random() * H;
+        this.r  = Math.random() * 18 + 10;
+        this.dx = (Math.random() - 0.5) * 6;
+        this.dy = (Math.random() - 0.5) * 6;
+        this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        this.alpha = Math.random() * 0.4 + 0.4;
+      }
+
+      update() {
+        this.x += this.dx;
+        this.y += this.dy;
+        if (this.x + this.r > W || this.x - this.r < 0) this.dx *= -0.98;
+        if (this.y + this.r > H || this.y - this.r < 0) this.dy *= -0.98;
+        this.x = Math.max(this.r, Math.min(W - this.r, this.x));
+        this.y = Math.max(this.r, Math.min(H - this.r, this.y));
+      }
+
+      draw() {
+        const grad = ctx.createRadialGradient(
+          this.x - this.r * 0.3, this.y - this.r * 0.3, this.r * 0.1,
+          this.x, this.y, this.r
+        );
+        grad.addColorStop(0, "rgba(255,255,255,0.6)");
+        grad.addColorStop(0.5, this.color + "99");
+        grad.addColorStop(1, this.color + "22");
+
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = this.color;
+        ctx.globalAlpha = this.alpha;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    for (let i = 0; i < 22; i++) balls.push(new Ball());
+
+    function animate() {
+      ctx.clearRect(0, 0, W, H);
+      balls.forEach(b => { b.update(); b.draw(); });
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    canvas.addEventListener("click", e => {
+      balls.push(new Ball(e.clientX, e.clientY));
+      if (balls.length > 60) balls.shift();
+    });
+
+    window.addEventListener("deviceorientation", e => {
+      const tx = (e.gamma || 0) * 0.003;
+      const ty = (e.beta  || 0) * 0.003;
+      balls.forEach(b => { b.dx += tx; b.dy += ty; });
+    });
+
+    /* ── BOUNCE METER ───────────────────────────────────── */
+    const slider = document.getElementById("bounceSlider");
+    const display = document.getElementById("bounceText");
+    const subText = document.getElementById("bouncePercent");
+
+    const levels = [
+      { max: 33,  label: "OFFICE FRIENDLY", color: "#aaa" },
+      { max: 66,  label: "BACKYARD CHAOS",  color: "#00f5ff" },
+      { max: 100, label: "ROOF CLEARER",    color: "#ff00cc" },
+    ];
+
+    slider.addEventListener("input", () => {
+      const v = +slider.value;
+      const lv = levels.find(l => v <= l.max);
+      display.textContent = lv.label;
+      display.style.color = lv.color;
+      display.style.textShadow = `0 0 30px ${lv.color}`;
+      subText.textContent = `${v}% intensity`;
+    });
+
+    /* ── CUSTOMIZER ─────────────────────────────────────── */
+    const colorPicker  = document.getElementById("colorPicker");
+    const textureSelect = document.getElementById("textureSelect");
+    const ledSelect    = document.getElementById("ledSelect");
+    const previewBall  = document.getElementById("previewBall");
+
+    function updateBall() {
+      const c = colorPicker.value;
+      const t = textureSelect.value;
+      previewBall.style.background = `radial-gradient(circle at 30% 25%, #fff, ${c}, #111)`;
+      previewBall.style.boxShadow  = `0 0 80px ${c}`;
+      previewBall.style.filter = t === "matte" ? "brightness(0.7) saturate(0.6)"
+                               : t === "moon"  ? "contrast(1.5) saturate(1.4)"
+                               : "brightness(1.1)";
+    }
+
+    colorPicker.addEventListener("input", updateBall);
+    textureSelect.addEventListener("change", updateBall);
+    ledSelect.addEventListener("change", updateBall);
+
+    function randomize() {
+      const hue = Math.floor(Math.random() * 360);
+      colorPicker.value = `#${Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0')}`;
+      textureSelect.selectedIndex = Math.floor(Math.random() * 3);
+      ledSelect.selectedIndex = Math.floor(Math.random() * 4);
+      updateBall();
+    }
+  </script>
+
+</body>
+</html>
